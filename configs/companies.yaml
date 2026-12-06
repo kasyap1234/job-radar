@@ -1,0 +1,43 @@
+# Companies to watch. Every token below was checked against the public API on 2026-12-06.
+# Add more with:  make probe ats=<greenhouse|lever|ashby> token=<board-token>
+#
+# The board token is the slug in the company's careers URL:
+#   greenhouse  https://job-boards.greenhouse.io/<token>   -> boards-api.greenhouse.io/v1/boards/<token>/jobs
+#   lever       https://jobs.lever.co/<token>              -> api.lever.co/v0/postings/<token>?mode=json
+#   ashby       https://jobs.ashbyhq.com/<token>           -> api.ashbyhq.com/posting-api/job-board/<token>
+#
+# Replace these with the startups you actually want to work at.
+
+companies:
+  # greenhouse
+  - { name: Stripe,         ats: greenhouse, token: stripe }
+  - { name: Airbnb,         ats: greenhouse, token: airbnb }
+  - { name: Figma,          ats: greenhouse, token: figma }
+  - { name: Discord,        ats: greenhouse, token: discord }
+  - { name: Cloudflare,     ats: greenhouse, token: cloudflare }
+  - { name: GitLab,         ats: greenhouse, token: gitlab }
+  - { name: Databricks,     ats: greenhouse, token: databricks }
+  - { name: Vercel,         ats: greenhouse, token: vercel }
+  - { name: Grafana Labs,   ats: greenhouse, token: grafanalabs }
+  - { name: Cockroach Labs, ats: greenhouse, token: cockroachlabs }
+  - { name: PlanetScale,    ats: greenhouse, token: planetscale }
+  - { name: Coinbase,       ats: greenhouse, token: coinbase }
+  - { name: Twilio,         ats: greenhouse, token: twilio }
+  - { name: Dropbox,        ats: greenhouse, token: dropbox }
+  - { name: Razorpay,       ats: greenhouse, token: razorpaysoftwareprivatelimited }
+
+  # lever
+  - { name: Palantir,       ats: lever, token: palantir }
+  - { name: Spotify,        ats: lever, token: spotify }
+  - { name: Zeta,           ats: lever, token: zeta }
+
+  # ashby
+  - { name: OpenAI,         ats: ashby, token: openai }
+  - { name: Ramp,           ats: ashby, token: ramp }
+  - { name: Linear,         ats: ashby, token: linear }
+  - { name: Notion,         ats: ashby, token: notion }
+  - { name: Supabase,       ats: ashby, token: supabase }
+  - { name: PostHog,        ats: ashby, token: posthog }
+  - { name: Replit,         ats: ashby, token: replit }
+  - { name: ClickHouse,     ats: ashby, token: clickhouse }
+  - { name: Cohere,         ats: ashby, token: cohere }

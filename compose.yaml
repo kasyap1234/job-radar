@@ -1,0 +1,115 @@
+name: job-radar
+
+# Default `docker compose up` starts only the infrastructure.
+# Profiles:
+#   tools -> pgweb (Postgres browser UI) + nats-box (nats CLI)
+#   app   -> the Go services, built from deploy/docker/Dockerfile
+
+x-app: &app
+  profiles: [app]
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    DATABASE_URL: postgres://${POSTGRES_USER:-radar}:${POSTGRES_PASSWORD:-radar}@postgres:5432/${POSTGRES_DB:-radar}?sslmode=disable
+    REDIS_ADDR: redis:6379
+    NATS_URL: nats://nats:4222
+    COMPANIES_FILE: /configs/companies.yaml
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    nats: { condition: service_healthy }
+
+x-build: &build
+  context: .
+  dockerfile: deploy/docker/Dockerfile
+
+services:
+  # ---------------------------------------------------------------- infra
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-radar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-radar}
+      POSTGRES_DB: ${POSTGRES_DB:-radar}
+    ports: ["${POSTGRES_PORT:-5433}:5432"]
+    volumes: [pgdata:/var/lib/postgresql] # Postgres 18+ mounts the parent dir
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["${REDIS_PORT:-6379}:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js", "-sd", "/data", "-m", "8222"] # JetStream on, monitoring on :8222
+    ports:
+      - "${NATS_PORT:-4222}:4222"
+      - "${NATS_MONITOR_PORT:-8222}:8222"
+    volumes: [natsdata:/data]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8222/healthz?js-enabled-only=true"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # ---------------------------------------------------------------- tools
+  pgweb:
+    image: sosedoff/pgweb:latest
+    profiles: [tools]
+    environment:
+      PGWEB_DATABASE_URL: postgres://${POSTGRES_USER:-radar}:${POSTGRES_PASSWORD:-radar}@postgres:5432/${POSTGRES_DB:-radar}?sslmode=disable
+    ports: ["8081:8081"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  nats-box:
+    image: natsio/nats-box:latest
+    profiles: [tools]
+    environment:
+      NATS_URL: nats://nats:4222
+    command: ["sleep", "infinity"]
+    depends_on:
+      nats: { condition: service_healthy }
+
+  # ---------------------------------------------------------------- app
+  api:
+    <<: *app
+    build: { <<: *build, args: { SERVICE: api } }
+    environment:
+      <<: *app-env
+      API_ADDR: ":8080"
+    ports: ["${API_PORT:-8080}:8080"]
+
+  scheduler:
+    <<: *app
+    build: { <<: *build, args: { SERVICE: scheduler } }
+
+  fetcher:
+    <<: *app
+    build: { <<: *build, args: { SERVICE: fetcher } }
+
+  matcher:
+    <<: *app
+    build: { <<: *build, args: { SERVICE: matcher } }
+
+  notifier:
+    <<: *app
+    build: { <<: *build, args: { SERVICE: notifier } }
+
+volumes:
+  pgdata:
+  redisdata:
+  natsdata:

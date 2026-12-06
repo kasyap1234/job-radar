@@ -1,0 +1,4 @@
+-- TODO (you): initial schema.
+-- Tables you'll probably want: companies, jobs, users, filters, notifications.
+-- Think about: unique key for a job (ats + board token + external id),
+-- and a unique (user_id, job_id) on notifications so nobody is alerted twice.

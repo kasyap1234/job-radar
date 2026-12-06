@@ -1,0 +1,32 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard        # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose            # forgot resp.Body.Close()
+    - contextcheck
+    - errorlint            # errors.Is / errors.As instead of ==
+    - gocritic
+    - gosec
+    - misspell
+    - noctx                # HTTP requests without a context
+    - rowserrcheck         # forgot rows.Err()
+    - sqlclosecheck        # forgot rows.Close()
+    - unconvert
+    - unparam
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters: [gosec, unparam]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes: [github.com/kasyap1234/job-radar]

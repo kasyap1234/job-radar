@@ -1,0 +1,12 @@
+# binaries & build output
+/bin/
+/tmp/
+*.test
+coverage.out
+
+# local config / secrets
+.env
+
+# editors / OS
+.idea/
+.DS_Store
