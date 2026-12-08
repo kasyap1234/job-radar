@@ -16,10 +16,5 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	DatabaseURL := config.DatabaseURL
-	RedisAddr := config.RedisAddr
-	NATSURL := config.NATSURL
-	CompaniesFile := config.CompaniesFile
-	LogLevel := config.LogLevel
 
 }
