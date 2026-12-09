@@ -1,45 +1,50 @@
 # job-radar
 
-Watches startup job boards (Greenhouse, Lever, Ashby) and alerts you on
-Telegram/Discord within minutes of a new matching job being posted.
+A source-agnostic, distributed job discovery and ingestion platform in Go.
 
-The goal: a public, Telegram-first job radar. Get a message within minutes of a
-startup posting a job that fits you, filtered on the things big job sites filter
-badly: remote-and-open-to-your-country, visa sponsorship, tech stack, salary
-listed. It also surfaces hiring signals (a company opening or closing many roles
-at once).
+job-radar finds where companies publish jobs (ATS boards, careers sites with
+JSON-LD, RSS/XML feeds, authorized aggregator APIs), keeps a durable list of
+those sources, and collects their postings on a schedule with correct
+open/changed/closed lifecycle tracking, provenance and per-provider access
+policies. Alerts, matching and a public API are downstream consumers of its
+events.
 
-Built with **Go**, **Postgres**, **Redis**, **NATS JetStream** and **Kubernetes**.
-Each technology is brought in when the product actually needs it (see the
-[roadmap](#roadmap)).
+Built with **Go**, **PostgreSQL** (pgx, sqlc, migrations), **Redis**,
+**NATS JetStream**, **Kubernetes + KEDA**, and **Prometheus / Grafana /
+OpenTelemetry**. It's also a learning project for backend engineering and
+distributed systems, built milestone by milestone (see [Roadmap](#roadmap)).
 
 ## Architecture
 
-```
-                 configs/companies.yaml
-                          │
-                          ▼
-┌───────────┐  "fetch board"  ┌──────────┐  "job found"  ┌─────────┐  "notify user"  ┌──────────┐
-│ scheduler │ ──────────────► │ fetcher  │ ────────────► │ matcher │ ──────────────► │ notifier │ ──► Telegram / Discord
-└───────────┘      NATS       └──────────┘     NATS      └─────────┘      NATS       └──────────┘
-      │                         │      │                     │                            │
-      ▼                         ▼      ▼                     ▼                            ▼
-   Redis                     Redis   Postgres             Postgres                     Postgres
- (due-boards               (dedupe,  (jobs)              (filters)                  (sent alerts)
-  sorted set)              rate lim)
+Full design: [docs/architecture](docs/architecture/README.md).
 
-┌─────┐
-│ api │  users, filters, companies, recent matches  ──► Postgres / Redis
-└─────┘
+```mermaid
+flowchart LR
+    seeds[seed lists] --> coord[discovery-coordinator]
+    coord <--> dw[discovery-worker ×N]
+    coord -- promotes --> src[(sources)]
+    sched[scheduler] -- due sources --> runs[(fetch_runs)]
+    runs --> f[fetcher ×N]
+    f -- postings --> sp[(source_postings)]
+    sp --> res[resolver] --> jobs[(jobs)]
+    relay[outbox-relay] -- events/tasks --> nats{{NATS JetStream}}
+    nats --> dw & f & res & coord
+    jobs -. job events .-> downstream[matcher / notifier / api]
 ```
 
-| Service     | Job |
-|-------------|-----|
-| `api`       | HTTP API for users, saved filters and watched companies |
-| `scheduler` | Decides which boards are due a check; publishes fetch tasks |
-| `fetcher`   | Calls the ATS APIs, stores jobs, publishes the ones never seen before |
-| `matcher`   | Matches new jobs against every user's filters |
-| `notifier`  | Sends alerts, retries with backoff, dead-letters failures |
+| Service | Job |
+|---------|-----|
+| `discovery-coordinator` | Imports seed companies, drives the discovery state machine, promotes validated candidates to sources |
+| `discovery-worker` | Fetches a company's pages, runs detectors, validates candidate sources against provider APIs |
+| `scheduler` | Claims due sources, creates fetch runs, reaps stuck runs |
+| `fetcher` | Fetches a source under a lease, persists postings, applies lifecycle rules |
+| `outbox-relay` | Publishes outbox rows to JetStream |
+| `resolver` | Links source postings to canonical cross-source jobs |
+
+Postgres is the source of truth. Every state change that others need to know
+about writes an outbox row in the same transaction; NATS carries tasks and
+events at-least-once; every consumer is idempotent; Redis holds only
+rebuildable state (rate limits, quotas, caches, a scheduling index).
 
 ## Quick start
 
@@ -49,7 +54,7 @@ Requires Go 1.27+, Docker with Compose, `make`, `curl`, `jq`.
 make setup        # creates .env, installs dev tools into ./bin
 make up           # starts Postgres, Redis, NATS (waits until healthy)
 make ui           # optional: pgweb + NATS monitor in the browser
-make migrate-up   # apply migrations (once you've written them)
+make migrate-up   # apply migrations
 make dev svc=fetcher   # run a service with hot reload
 ```
 
@@ -77,104 +82,59 @@ Run `make` with no arguments to see every target.
 
 ## Data sources
 
-All three ATS providers publish public, unauthenticated JSON job board APIs:
+Supported and planned providers, their access requirements, pagination, rate
+limits and lifecycle semantics are in the
+[provider capability matrix](docs/architecture/06-provider-matrix.md).
 
-| ATS | Endpoint |
-|-----|----------|
-| Greenhouse | `https://boards-api.greenhouse.io/v1/boards/<token>/jobs` (`?content=true` for descriptions) |
-| Lever | `https://api.lever.co/v0/postings/<token>?mode=json` |
-| Ashby | `https://api.ashbyhq.com/posting-api/job-board/<token>` |
+Ground rules: only documented/public or properly authorized APIs, polite rate
+limits per host, robots.txt for website crawling, attribution and retention as
+each provider requires, and **never** bypassing authentication, CAPTCHAs or
+other access restrictions.
 
-Add a company: `make probe ats=ashby token=linear`, then copy the printed line
-into `configs/companies.yaml`.
-
-Be polite: poll each board every few minutes at most and send a clear User-Agent.
+Check a board by hand: `make probe ats=ashby token=linear`.
 
 ## Roadmap
 
-Each version adds a product feature, and that feature is the reason to bring in
-the next piece of the stack. Add one thing at a time and don't move on until
-the current step feels boring. After each step, write a short note on what
-broke and why.
+Details, checklists and acceptance criteria:
+[implementation plan](docs/architecture/07-implementation-plan.md).
+Each milestone adds one new idea and ends with something that runs.
 
-### v1 — Personal (30 boards, one user)
-
-1. **Plain Go.** `internal/ats` clients for the three providers, normalised into one
-   `Job` type. A single program that fetches every board in `companies.yaml` and
-   prints new jobs. Table-driven tests with recorded JSON responses (`httptest`).
-2. **Postgres.** Write the `000001_init` migration, store jobs, detect new / removed
-   jobs (`INSERT ... ON CONFLICT ... RETURNING (xmax = 0)`). Handle the first fetch
-   of a board as a baseline so it doesn't alert on every existing job.
-3. **Redis.** Due-boards sorted set with jitter, per-host rate limiting, optional
-   seen-job cache (Postgres stays the source of truth).
-4. **NATS JetStream.** Split into scheduler → fetcher → matcher → notifier.
-   Ack only after the work is durable; idempotent consumers; `Nats-Msg-Id` dedupe;
-   retries with backoff and a dead-letter stream. Fix the "crash between upsert
-   and publish" gap (outbox or `published_at`).
-5. **Notifications + api.** Telegram/Discord senders, users and filters,
-   `/healthz`, `/readyz`, graceful shutdown, Prometheus `/metrics` on every service.
-
-*Done when:* an alert reaches your phone within ~5 minutes of a posting, and
-`kill -9` on any service loses nothing and duplicates nothing.
-
-### v2 — Friends (multi-user)
-
-- Telegram bot as the UI: `/start`, `/addfilter`, `/filters`, `/digest daily|instant`.
-- Users and filters belong to a Telegram chat; per-user isolation in every query.
-- Daily digest mode (scheduled batch, not just instant alerts).
-- New filter → optional backfill against jobs already in Postgres.
-
-*Tech it forces:* multi-tenancy, API design, notifier idempotency that other
-people will notice when it's wrong.
-
-### v3 — Discovery (thousands of boards)
-
-- New `discovery` pipeline: import startup lists (e.g. public company directories),
-  guess board tokens, probe Greenhouse / Lever / Ashby, keep the ones that respond.
-- Grow from ~30 to 3,000–10,000 boards (≈ 30+ fetches/second at a 5-minute interval).
-- **Kubernetes** (`deploy/k8s`): a Deployment per service, liveness/readiness probes,
-  ConfigMap for companies, Secrets for tokens, a migration Job, PodDisruptionBudgets,
-  resource limits. **KEDA** scales fetchers on JetStream consumer lag. Scheduler
-  becomes a singleton via Lease-based leader election (or a Postgres advisory lock).
-- Load test with a fake ATS server, kill pods and NATS, write up what broke.
-
-*Tech it forces:* this is where Redis rate limiting, durable queues, horizontal
-scaling and Kubernetes stop being optional.
-
-### v4 — Enrichment (smarter filters)
-
-- New `enricher` service between fetcher and matcher: extract seniority, tech stack,
-  salary range, remote eligibility (which countries), visa sponsorship. Rules and
-  regex first, an LLM only for what rules can't handle.
-- Postgres full-text search (`tsvector`, `pg_trgm`), JSONB for extracted fields;
-  optional **pgvector** to match jobs against a résumé.
-
-*Tech it forces:* a slow, expensive, rate-limited stage with its own stream,
-`MaxAckPending` backpressure, cost control, KEDA scale-to-zero.
-
-### v5 — Public data
-
-- Public read API and RSS/JSON feeds per filter (link to the original posting;
-  don't rehost full descriptions).
-- Hiring-signal dashboard: roles opened/closed per company per week.
-- Redis response caching and per-API-key rate limiting; Postgres partitioning of
-  `jobs` by month; materialized views for trend stats; HPA on the api; Ingress +
-  TLS (cert-manager); a real deploy on a small cloud cluster.
+| # | Milestone | What you get | Learns |
+|---|-----------|--------------|--------|
+| M0 | Architecture and contracts | These docs, reviewed | Design before code, failure-first thinking |
+| M1 | Foundations | Schema, sqlc, slog/metrics, polite HTTP client, integration tests, source import | pgx, sqlc, migrations |
+| M2 | Provider framework | Greenhouse, Lever, Ashby fetchers behind one contract; `jobradar fetch` | Interfaces at real seams, fixtures |
+| M3 | Durable ingestion on Postgres | Scheduler + fetcher in one process with runs, leases, lifecycle | Leases, fencing tokens, snapshot semantics |
+| M4 | Outbox + JetStream | Separate services, events, DLQ, chaos script | Outbox, at-least-once, idempotency |
+| M5 | Redis | Distributed rate limits, quotas, due-index (if the benchmark says so) | GCRA, rebuildable state |
+| M6 | More providers and modes | SmartRecruiters, Personio, RSS, JSON-LD, one keyed aggregator | Incremental/search semantics, attribution, retention |
+| M7 | Discovery | Find sources from company domains | State machines, detectors/validators |
+| M8 | Canonical identity | Cross-source jobs | Entity resolution, versioned projections |
+| M9 | Observability | Traces across NATS, dashboards, alerts, SLOs | OpenTelemetry, SLOs |
+| M10 | Production | Kubernetes, KEDA, partitioning, load and chaos tests | Running it for real |
+| M11 | Product layer | Matching and Telegram/Discord alerts | Downstream consumers |
 
 ## Layout
 
 ```
-cmd/<service>/main.go   entrypoints (one per service)
-internal/ats            Greenhouse / Lever / Ashby clients
-internal/config         env config loading
-internal/store          Postgres access
-internal/cache          Redis: schedule, dedupe, rate limits
-internal/queue          NATS JetStream publish / consume
-internal/match          filter matching
-internal/notify         Telegram / Discord senders
-migrations/             SQL migrations (golang-migrate)
-configs/                companies.yaml
+cmd/<service>/main.go   one binary per service (+ jobradar operator CLI)
+internal/posting        normalized posting model
+internal/source         sources, collection modes, access policy, provider registry
+internal/provider/...   one package per provider (greenhouse, lever, ashby, rss, jsonld, …)
+internal/discovery      targets, candidates, detectors, validators
+internal/fetch          fetch-run orchestration and lifecycle rules
+internal/schedule       due-source claiming, intervals, backoff
+internal/outbox         outbox writes + relay
+internal/queue          JetStream streams, consumers, handler runner
+internal/store          pgx + sqlc
+internal/ratelimit      Redis GCRA limiter, quotas
+internal/httpx          polite HTTP client
+internal/telemetry      logging, metrics, tracing
+internal/config         env config
+migrations/             SQL migrations (golang-migrate; also the sqlc schema)
+configs/                seed lists (companies.yaml)
 deploy/docker           Dockerfile (one image per service via SERVICE build arg)
-deploy/k8s              Kubernetes manifests (roadmap v3)
+deploy/k8s              Kubernetes manifests (M10)
+docs/architecture       design docs
 scripts/                dev helpers
 ```
