@@ -14,5 +14,5 @@ type Job struct {
 	ApplyURL    string
 	PublishedAt *time.Time
 	UpdatedAt   *time.Time
-	FetchedAt   *time.Time
+	FetchedAt   time.Time
 }
