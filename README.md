@@ -55,7 +55,8 @@ make setup        # creates .env, installs dev tools into ./bin
 make up           # starts Postgres, Redis, NATS (waits until healthy)
 make ui           # optional: pgweb + NATS monitor in the browser
 make migrate-up   # apply migrations
-make dev svc=fetcher   # run a service with hot reload
+make import-sources    # load configs/companies.yaml into sources (safe to repeat)
+make test-integration  # unit + integration tests against the compose Postgres
 ```
 
 Run `make` with no arguments to see every target.
@@ -67,6 +68,7 @@ Run `make` with no arguments to see every target.
 | golangci-lint | `make lint`, `make fmt` (config: `.golangci.yml`) |
 | air | `make dev svc=<name>` hot reload (config: `.air.toml`) |
 | migrate | `make migrate-new name=...`, `make migrate-up`, `make migrate-down` |
+| sqlc | `make sqlc`, `make sqlc-check` (config: `sqlc.yaml`) |
 | govulncheck | `make vuln` |
 
 ## Local endpoints
@@ -78,7 +80,6 @@ Run `make` with no arguments to see every target.
 | NATS | `nats://localhost:4222` — `make nats` opens a shell with the `nats` CLI |
 | NATS monitoring | http://localhost:8222 |
 | pgweb | http://localhost:8081 (`make ui`) |
-| api | http://localhost:8080 |
 
 ## Data sources
 

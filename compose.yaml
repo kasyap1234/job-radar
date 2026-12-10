@@ -3,7 +3,7 @@ name: job-radar
 # Default `docker compose up` starts only the infrastructure.
 # Profiles:
 #   tools -> pgweb (Postgres browser UI) + nats-box (nats CLI)
-#   app   -> the Go services, built from deploy/docker/Dockerfile
+#   app   -> the Go services, built from deploy/docker/Dockerfile (from M4)
 
 x-app: &app
   profiles: [app]
@@ -15,7 +15,6 @@ x-app: &app
     DATABASE_URL: postgres://${POSTGRES_USER:-radar}:${POSTGRES_PASSWORD:-radar}@postgres:5432/${POSTGRES_DB:-radar}?sslmode=disable
     REDIS_ADDR: redis:6379
     NATS_URL: nats://nats:4222
-    COMPANIES_FILE: /configs/companies.yaml
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -85,29 +84,8 @@ services:
       nats: { condition: service_healthy }
 
   # ---------------------------------------------------------------- app
-  api:
-    <<: *app
-    build: { <<: *build, args: { SERVICE: api } }
-    environment:
-      <<: *app-env
-      API_ADDR: ":8080"
-    ports: ["${API_PORT:-8080}:8080"]
-
-  scheduler:
-    <<: *app
-    build: { <<: *build, args: { SERVICE: scheduler } }
-
-  fetcher:
-    <<: *app
-    build: { <<: *build, args: { SERVICE: fetcher } }
-
-  matcher:
-    <<: *app
-    build: { <<: *build, args: { SERVICE: matcher } }
-
-  notifier:
-    <<: *app
-    build: { <<: *build, args: { SERVICE: notifier } }
+  # Go services join here from M4 (scheduler, fetcher, outbox-relay, ...),
+  # each as: <name>: { <<: *app, build: { <<: *build, args: { SERVICE: <name> } } }
 
 volumes:
   pgdata:

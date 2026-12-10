@@ -1,0 +1,23 @@
+# sqlc generates typed Go for the queries in queries/ (make sqlc).
+# The schema is read from migrations/ (sqlc skips golang-migrate *.down.sql files).
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: db
+        out: internal/store/db
+        sql_package: pgx/v5
+        # Nullable columns become pointers (*int64, *string) instead of pgtype.Int8 etc.
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              import: time
+              type: Time
+              pointer: true

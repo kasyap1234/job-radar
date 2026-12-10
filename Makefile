@@ -6,15 +6,17 @@ SHELL := /bin/bash
 export
 
 BIN      := $(CURDIR)/bin
-SERVICES := api scheduler fetcher matcher notifier
+# Long-running services (one Docker image each). They arrive from M3/M4 on.
+SERVICES :=
 COMPOSE  := docker compose
-svc      ?= api
+svc      ?= jobradar
 
 # Pinned dev tool versions (installed into ./bin by `make tools`).
 GOLANGCI_LINT_VERSION := v2.15.0
 AIR_VERSION           := v1.67.4
 MIGRATE_VERSION       := v4.20.1
 GOVULNCHECK_VERSION   := latest
+SQLC_VERSION          := v1.31.1
 
 ##@ Setup
 
@@ -30,6 +32,7 @@ tools: ## Install pinned dev tools into ./bin
 	GOBIN=$(BIN) go install github.com/air-verse/air@$(AIR_VERSION)
 	GOBIN=$(BIN) go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@$(MIGRATE_VERSION)
 	GOBIN=$(BIN) go install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
+	GOBIN=$(BIN) go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
 
 ##@ Infrastructure (Postgres, Redis, NATS)
 
@@ -98,21 +101,34 @@ migrate-force: ## Fix a dirty migration state: make migrate-force v=1
 
 ##@ Go development
 
+.PHONY: sqlc
+sqlc: ## Generate Go from queries/*.sql into internal/store/db
+	$(BIN)/sqlc generate
+
+.PHONY: sqlc-check
+sqlc-check: ## Fail if generated sqlc code is out of date
+	$(BIN)/sqlc generate
+	git diff --exit-code -- internal/store/db
+
 .PHONY: run
-run: ## Run a service on your machine: make run svc=fetcher
-	go run ./cmd/$(svc)
+run: ## Run a command on your machine: make run svc=jobradar args="sources import configs/companies.yaml"
+	go run ./cmd/$(svc) $(args)
 
 .PHONY: dev
-dev: ## Run a service with hot reload: make dev svc=fetcher
+dev: ## Run a service with hot reload: make dev svc=<service>
 	$(BIN)/air -c .air.toml --build.cmd "go build -o ./tmp/$(svc) ./cmd/$(svc)" --build.entrypoint "./tmp/$(svc)"
 
 .PHONY: build
-build: ## Build all services into ./bin
-	@for s in $(SERVICES); do echo "build $$s"; go build -o $(BIN)/$$s ./cmd/$$s || exit 1; done
+build: ## Build every command in cmd/ into ./bin
+	@for d in cmd/*/; do s=$$(basename $$d); echo "build $$s"; go build -o $(BIN)/$$s ./cmd/$$s || exit 1; done
 
 .PHONY: test
-test: ## Run tests with the race detector
+test: ## Run unit tests with the race detector (no infrastructure needed)
 	go test -race -count=1 ./...
+
+.PHONY: test-integration
+test-integration: ## Run unit + integration tests against the compose Postgres (make up first)
+	go test -race -count=1 -tags integration ./...
 
 .PHONY: cover
 cover: ## Run tests and open an HTML coverage report
@@ -138,7 +154,11 @@ tidy: ## go mod tidy
 .PHONY: check
 check: fmt lint test ## fmt + lint + test (run before every commit)
 
-##@ Data sources
+##@ Data
+
+.PHONY: import-sources
+import-sources: ## Import configs/companies.yaml into companies + sources (idempotent)
+	go run ./cmd/jobradar sources import configs/companies.yaml
 
 .PHONY: probe
 probe: ## Check a job board before adding it: make probe ats=greenhouse token=stripe
@@ -148,6 +168,7 @@ probe: ## Check a job board before adding it: make probe ats=greenhouse token=st
 
 .PHONY: docker-build
 docker-build: ## Build an image per service (job-radar/<svc>:dev)
+	@test -n "$(SERVICES)" || (echo "no services yet (they arrive in M3/M4)" && exit 1)
 	@for s in $(SERVICES); do \
 		docker build -f deploy/docker/Dockerfile --build-arg SERVICE=$$s -t job-radar/$$s:dev . || exit 1; \
 	done

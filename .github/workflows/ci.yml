@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  MIGRATE_VERSION: v4.20.1
+  SQLC_VERSION: v1.31.1
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -16,6 +20,44 @@ jobs:
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
-      - run: go test -race -count=1 ./...
       - run: go build ./...
+      - run: go test -race -count=1 ./...
+      - name: sqlc generated code is up to date
+        run: |
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}
+          sqlc generate
+          git diff --exit-code -- internal/store/db
       - run: docker compose config --quiet
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: radar
+          POSTGRES_PASSWORD: radar
+          POSTGRES_DB: radar
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U radar -d radar"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://radar:radar@localhost:5432/radar?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: migrations go up, down and up again
+        run: |
+          go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@${MIGRATE_VERSION}
+          migrate -path migrations -database "$DATABASE_URL" up
+          migrate -path migrations -database "$DATABASE_URL" down -all
+          migrate -path migrations -database "$DATABASE_URL" up
+      - run: go test -race -count=1 -tags integration ./...
+      - name: importing the seed file twice is idempotent
+        run: |
+          go run ./cmd/jobradar sources import configs/companies.yaml
+          go run ./cmd/jobradar sources import configs/companies.yaml | tee second.txt
+          grep -q " 0 sources created" second.txt

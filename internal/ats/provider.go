@@ -30,5 +30,4 @@ func ParseProvider(raw string) (Provider, error) {
 		return "", fmt.Errorf("invalid provider %q", raw)
 	}
 	return provider, nil
-
 }

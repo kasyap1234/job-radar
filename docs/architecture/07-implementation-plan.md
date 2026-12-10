@@ -9,8 +9,8 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 
 | # | Milestone | Status | New idea it teaches |
 |---|-----------|--------|---------------------|
-| M0 | Architecture and contracts | ◐ (in review) | Designing before building; failure-first thinking |
-| M1 | Foundations | ☐ | pgx, sqlc, migrations, slog, polite HTTP client, test harness |
+| M0 | Architecture and contracts | ☑ | Designing before building; failure-first thinking |
+| M1 | Foundations | ◐ | pgx, sqlc, migrations, slog, polite HTTP client, test harness |
 | M2 | Provider framework + first three ATS | ☐ | Interfaces at real seams, fixtures, normalization |
 | M3 | Durable ingestion on Postgres | ☐ | Fetch runs, leases, fencing, lifecycle semantics |
 | M4 | Outbox + JetStream | ☐ | Transactional outbox, at-least-once, idempotent consumers, DLQ |
@@ -33,7 +33,7 @@ structured logs. M9 adds tracing across NATS, dashboards and alerts.
 - ☑ CLAUDE.md updated for AI-assisted, learning-first work
 - ☑ README roadmap replaced with these milestones
 - ☑ Overview, data model, contracts, messaging, reliability, provider matrix, decisions
-- ☐ Your review: questions/changes recorded in [08-decisions](08-decisions.md) "open questions"
+- ◐ Your review: open questions in [08-decisions](08-decisions.md) still need answers
 
 **Accept when:** you can explain, without notes, why the outbox exists, what
 a fencing token prevents, and why `snapshot` and `search` sources close
@@ -43,15 +43,15 @@ postings differently.
 
 ## M1 — Foundations
 
-- ☐ Package layout from 01-overview (empty packages only where code arrives)
-- ☐ `internal/config`: per-service config (drop `COMPANIES_FILE` as globally required)
+- ☑ Placeholder binaries removed (`api`, `scheduler`, `fetcher`, `matcher`, `notifier` come back in M3/M4/M11); build is green
+- ☑ `internal/config`: helpers only (`Required`, `String`); each command builds its own settings
 - ☐ `internal/telemetry`: `slog` JSON logger; Prometheus registry; `/healthz`, `/readyz`, `/metrics` admin server; graceful shutdown helper
-- ☐ `internal/store`: pgx pool, `WithTx(ctx, fn)` helper, sqlc config (`sqlc.yaml`, `queries/`), `make sqlc`
-- ☐ Migrations `000001`: `companies`, `company_aliases`, `sources`, `fetch_runs`, `source_postings`, `outbox`, `processed_messages`, `dead_letters` (discovery and jobs tables arrive with their milestones)
+- ☑ `internal/store`: pgx pool (`store.Open`); transactions via `pgx.BeginFunc` (no custom helper needed); sqlc config (`sqlc.yaml`, `queries/`), `make sqlc`, `make sqlc-check`
+- ☑ Migrations `000001`: `companies`, `company_aliases`, `sources`, `fetch_runs`, `source_postings` (without `job_id`, which arrives in M8), `outbox`, `processed_messages`, `dead_letters`
 - ☐ `internal/httpx`: polite client (UA with contact URL, timeouts, body cap, `Retry-After` parsing, conditional GET helpers)
-- ☐ Integration test harness: tests tagged `integration` run against the compose Postgres in a throw-away schema/database; `make test-integration`
-- ☐ CI runs migrations up/down and integration tests (service containers)
-- ☐ `jobradar sources import configs/companies.yaml` → `sources` rows
+- ☑ Integration test harness: `internal/store/storetest` (template database + one copy per test), tests tagged `integration`, `make test-integration`
+- ☑ CI: migrations up/down/up, integration tests and an idempotent import against a Postgres 18 service container; sqlc drift check
+- ☑ `jobradar sources import configs/companies.yaml` → `companies` + `sources` rows (`make import-sources`)
 
 **Accept when:**
 - `make migrate-up && make migrate-down && make migrate-up` is clean.

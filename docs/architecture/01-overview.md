@@ -329,7 +329,8 @@ internal/
   schedule/     due-source claiming, intervals, backoff
   outbox/       write helper + relay loop
   queue/        JetStream streams/consumers config, publish/consume helpers, inbox
-  store/        pgx pool, tx helper, sqlc-generated queries (store/db)
+  store/        pgx pool, sqlc-generated queries (store/db), storetest harness
+  seed/         seed-file parsing and import
   ratelimit/    Redis GCRA limiter, quota counters
   httpx/        polite HTTP client: UA, timeouts, size limit, robots, Retry-After
   telemetry/    slog, OTel, Prometheus setup

@@ -27,6 +27,8 @@ marked *superseded* with a link, never deleted.
 | D19 | **`text` + `CHECK` instead of Postgres `ENUM`** | `CREATE TYPE … AS ENUM` | Easier to evolve and roll back | — |
 | D20 | **Pull consumers + per-pod semaphore** for bounded concurrency | Push consumers; unbounded goroutines | Workers take only what they can run; backpressure is natural | — |
 | D21 | **Undocumented internal endpoints (e.g. Workday career-site JSON) are out of scope** | Integrate them because they're reachable | Not published for third-party use; brittle; terms risk. JSON-LD on company sites covers many of these companies | A vendor publishes an official API or partner feed |
+| D22 | **Integration tests get their own database, copied from a migrated template** (`storetest`) | One shared test DB with truncation; testcontainers per package | Copies take milliseconds, tests can't see each other's rows and can run in parallel; template name includes a hash of the migrations so schema changes rebuild it | Tests need NATS/Redis too → same idea per test (unique stream/key prefixes) |
+| D23 | **No `WithTx` helper; use `pgx.BeginFunc`** | Custom transaction wrapper | pgx already commits on nil, rolls back on error or panic | Need retries on serialization failures → small wrapper then |
 
 ## Open questions for review (M0)
 
