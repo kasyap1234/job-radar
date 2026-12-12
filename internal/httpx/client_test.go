@@ -50,7 +50,7 @@ func TestPreserveUserAgent(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
-			r.Header.Set("User-Agent", "CustomAgent/2.0")
+
 			assert.Equal(t, "CustomAgent/2.0", r.UserAgent())
 			w.WriteHeader(http.StatusOK)
 		},
@@ -59,6 +59,7 @@ func TestPreserveUserAgent(t *testing.T) {
 
 	client := New(time.Second, "JobRadar/1.0")
 	req, err := http.NewRequest(http.MethodGet, server.URL, nil)
+	req.Header.Set("User-Agent", "CustomAgent/2.0")
 	require.NoError(t, err)
 	resp, err := client.Do(req)
 	require.NoError(t, err)
