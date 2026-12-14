@@ -27,6 +27,10 @@ func ParseRetryAfter(value string, now time.Time) (time.Duration, bool) {
 	if err != nil {
 		return 0, false
 	}
+
 	delay := retryAt.Sub(now)
+	if delay < 0 {
+		return 0, true
+	}
 	return delay, true
 }
