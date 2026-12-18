@@ -1,4 +1,4 @@
-package telemetry
+package admin
 
 import (
 	"context"
@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kasyap1234/job-radar/internal/telemetry"
 	"github.com/stretchr/testify/require"
 )
 
 func TestAdminServer(t *testing.T) {
-	reg := NewRegistry()
+	reg := telemetry.NewRegistry()
 	handler := NewAdminHandler(reg, nil)
 	addr := ":9090"
 	server := NewAdminServer(addr, handler)

@@ -1,4 +1,4 @@
-package telemetry
+package admin
 
 import (
 	"context"
@@ -8,11 +8,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kasyap1234/job-radar/internal/telemetry"
 	"github.com/stretchr/testify/require"
 )
 
 func TestHealthz(t *testing.T) {
-	reg := NewRegistry()
+	reg := telemetry.NewRegistry()
 	handler := NewAdminHandler(reg, nil)
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()
@@ -22,7 +23,7 @@ func TestHealthz(t *testing.T) {
 
 func TestMetrics(t *testing.T) {
 	// Arrange
-	reg := NewRegistry()
+	reg := telemetry.NewRegistry()
 	handler := NewAdminHandler(reg, nil)
 
 	req := httptest.NewRequest(http.MethodGet, "/metrics", nil)
@@ -64,7 +65,7 @@ func TestReadyz(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			handler := NewAdminHandler(NewRegistry(), tt.check)
+			handler := NewAdminHandler(telemetry.NewRegistry(), tt.check)
 			req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
 			rec := httptest.NewRecorder()
 
@@ -88,7 +89,7 @@ func TestReadyzTimeout(t *testing.T) {
 		}
 	}
 
-	handler := NewAdminHandler(NewRegistry(), check)
+	handler := NewAdminHandler(telemetry.NewRegistry(), check)
 	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
 	rec := httptest.NewRecorder()
 
