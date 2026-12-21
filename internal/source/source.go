@@ -26,6 +26,6 @@ type Source struct {
 	Mode         Mode
 	Locator      json.RawMessage
 	Cursor       json.RawMessage
-	Etag         string
+	ETag         string
 	LastModified string
 }
