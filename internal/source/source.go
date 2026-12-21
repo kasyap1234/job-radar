@@ -6,7 +6,7 @@ type Kind string
 
 const (
 	KindATSBoard      Kind = "ats_board"
-	KindCareersSite   Kind = "carrers_site"
+	KindCareersSite   Kind = "careers_site"
 	KindFeed          Kind = "feed"
 	KindAggregatorAPI Kind = "aggregator_api"
 )
