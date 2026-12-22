@@ -11,22 +11,22 @@ import (
 
 func TestPostingContentHash(t *testing.T) {
 	base := Posting{
-		ExternalID: "123",
-		Title: "Engineer",
-		CompanyName: "Example",
-		URL: "https://example.com/job",
-		Description: "Build software",
-		Locations: []Location{{City: "Hyderabad"}},
+		ExternalID:   "123",
+		Title:        "Engineer",
+		CompanyName:  "Example",
+		URL:          "https://example.com/job",
+		Description:  "Build software",
+		Locations:    []Location{{City: "Hyderabad"}},
 		Compensation: &Compensation{Currency: "INR", Min: 100, Max: 200, Period: "year"},
-		Raw: json.RawMessage(`{"id":123,"title":"Engineer"}`),
-		UpdatedAt: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC),
+		Raw:          json.RawMessage(`{"id":123,"title":"Engineer"}`),
+		UpdatedAt:    time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC),
 	}
 	want, err := base.ContentHash()
 	require.NoError(t, err)
 
 	tests := []struct {
-		name string
-		edit func(*Posting)
+		name    string
+		edit    func(*Posting)
 		changed bool
 	}{
 		{name: "identical"},
@@ -62,8 +62,8 @@ func TestPostingContentHash(t *testing.T) {
 func TestPostingContentHashDoesNotMutate(t *testing.T) {
 	p := Posting{
 		ExternalID: "123",
-		Raw: json.RawMessage(`{"id":123}`),
-		UpdatedAt: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC),
+		Raw:        json.RawMessage(`{"id":123}`),
+		UpdatedAt:  time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC),
 	}
 	before, err := json.Marshal(p)
 	require.NoError(t, err)

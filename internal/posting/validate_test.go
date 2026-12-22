@@ -8,8 +8,8 @@ import (
 
 func TestPostingValidate(t *testing.T) {
 	tests := []struct {
-		name string
-		edit func(*Posting)
+		name    string
+		edit    func(*Posting)
 		wantErr string
 	}{
 		{name: "minimal valid posting"},
