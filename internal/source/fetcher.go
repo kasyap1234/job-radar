@@ -1,6 +1,7 @@
 package source
 
 import (
+	"context"
 	"encoding/json"
 
 	"github.com/kasyap1234/job-radar/internal/posting"
@@ -18,4 +19,8 @@ type Result struct {
 	ETag         string
 	LastModified string
 	Requests     int
+}
+
+type Fetcher interface {
+	Fetch(ctx context.Context, src Source, emit func(context.Context, Page) error) (Result, error)
 }
