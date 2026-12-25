@@ -22,6 +22,7 @@ const (
 type Source struct {
 	ID           int64
 	Provider     string
+	CompanyName  string
 	Kind         Kind
 	Mode         Mode
 	Locator      json.RawMessage
