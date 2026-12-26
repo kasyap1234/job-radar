@@ -1,0 +1,41 @@
+{
+  "jobs": [
+    {
+      "id": "ash-1",
+      "title": "Product Engineer",
+      "department": "Engineering",
+      "team": "Core",
+      "employmentType": "FullTime",
+      "location": "San Francisco, CA",
+      "secondaryLocations": [
+        { "location": "New York, NY" }
+      ],
+      "isRemote": false,
+      "isListed": true,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-12-20T09:00:00Z",
+      "jobUrl": "http://localhost:8081/linear/ash-1",
+      "applyUrl": "http://localhost:8081/linear/ash-1/apply",
+      "descriptionHtml": "<p>Build Linear</p>",
+      "compensation": {
+        "compensationTierSummary": "$180K – $220K",
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 Year",
+            "currencyCode": "USD",
+            "minValue": 180000,
+            "maxValue": 220000
+          }
+        ]
+      },
+      "unknownExtraField": 123
+    },
+    {
+      "id": "ash-unlisted",
+      "title": "Internal Transfer Only",
+      "isListed": false,
+      "jobUrl": "http://localhost:8081/linear/ash-unlisted"
+    }
+  ]
+}

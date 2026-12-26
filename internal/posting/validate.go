@@ -10,7 +10,6 @@ import (
 func (p Posting) Validate() error {
 	if strings.TrimSpace(p.ExternalID) == "" {
 		return errors.New("external ID is required ")
-
 	}
 	if strings.TrimSpace(p.Title) == "" {
 		return errors.New("title is required ")

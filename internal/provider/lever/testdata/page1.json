@@ -1,0 +1,33 @@
+[
+  {
+    "id": "lev-1",
+    "text": "Backend Engineer",
+    "hostedUrl": "http://localhost:8081/palantir/lev-1",
+    "applyUrl": "http://localhost:8081/palantir/lev-1/apply",
+    "workplaceType": "hybrid",
+    "description": "<p>Build backend services</p>",
+    "createdAt": 1766220000000,
+    "categories": {
+      "commitment": "Full-time",
+      "department": "Engineering",
+      "team": "Platform",
+      "location": "London, UK",
+      "allLocations": ["London, UK", "New York, NY"]
+    },
+    "extra_unknown_field": "ignored"
+  },
+  {
+    "id": "lev-2",
+    "text": "Infrastructure Engineer",
+    "hostedUrl": "http://localhost:8081/palantir/lev-2",
+    "applyUrl": "http://localhost:8081/palantir/lev-2/apply",
+    "workplaceType": "remote",
+    "descriptionPlain": "Plain text description",
+    "createdAt": 1766306400000,
+    "categories": {
+      "commitment": "Contract",
+      "department": "Infra",
+      "location": "Remote"
+    }
+  }
+]

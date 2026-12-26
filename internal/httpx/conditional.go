@@ -22,7 +22,6 @@ func ApplyValidators(req *http.Request, v Validators) {
 	}
 	if v.ETag != "" {
 		req.Header.Set("If-None-Match", v.ETag)
-
 	}
 	if v.LastModified != "" {
 		req.Header.Set("If-Modified-Since", v.LastModified)

@@ -27,7 +27,6 @@ func TestClientDo(t *testing.T) {
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
-
 }
 
 func TestUserAgent(t *testing.T) {
@@ -44,14 +43,11 @@ func TestUserAgent(t *testing.T) {
 	resp, err := client.Do(req)
 	require.NoError(t, err)
 	defer resp.Body.Close()
-
 }
 
 func TestPreserveUserAgent(t *testing.T) {
-
 	server := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
-
 			assert.Equal(t, "CustomAgent/2.0", r.UserAgent())
 			w.WriteHeader(http.StatusOK)
 		},
@@ -66,7 +62,6 @@ func TestPreserveUserAgent(t *testing.T) {
 	resp, err := client.Do(req)
 	require.NoError(t, err)
 	defer resp.Body.Close()
-
 }
 
 func TestClientTimeout(t *testing.T) {

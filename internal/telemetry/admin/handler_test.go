@@ -8,8 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kasyap1234/job-radar/internal/telemetry"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kasyap1234/job-radar/internal/telemetry"
 )
 
 func TestHealthz(t *testing.T) {

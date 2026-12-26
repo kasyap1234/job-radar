@@ -10,8 +10,8 @@ Status legend: ☐ not started · ◐ in progress · ☑ done
 | # | Milestone | Status | New idea it teaches |
 |---|-----------|--------|---------------------|
 | M0 | Architecture and contracts | ☑ | Designing before building; failure-first thinking |
-| M1 | Foundations | ◐ | pgx, sqlc, migrations, slog, polite HTTP client, test harness |
-| M2 | Provider framework + first three ATS | ☐ | Interfaces at real seams, fixtures, normalization |
+| M1 | Foundations | ☑ | pgx, sqlc, migrations, slog, polite HTTP client, test harness |
+| M2 | Provider framework + first three ATS | ◐ | Interfaces at real seams, fixtures, normalization |
 | M3 | Durable ingestion on Postgres | ☐ | Fetch runs, leases, fencing, lifecycle semantics |
 | M4 | Outbox + JetStream | ☐ | Transactional outbox, at-least-once, idempotent consumers, DLQ |
 | M5 | Redis: rate limits, quotas, due-index | ☐ | Distributed rate limiting (GCRA), rebuildable state |

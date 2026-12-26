@@ -8,7 +8,6 @@ import (
 )
 
 func NewAdminServer(addr string, handler http.Handler) *http.Server {
-
 	return &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -18,7 +17,6 @@ func NewAdminServer(addr string, handler http.Handler) *http.Server {
 		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-
 }
 
 func RunAdminServer(ctx context.Context, server *http.Server) error {

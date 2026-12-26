@@ -1,0 +1,23 @@
+{
+  "jobs": [
+    {
+      "id": 9001,
+      "title": "Platform Engineer",
+      "updated_at": "2026-12-22T12:00:00Z",
+      "location": {
+        "name": "Remote - US",
+        "unexpected_nested": true
+      },
+      "absolute_url": "http://localhost:8081/acme/jobs/9001",
+      "content": "<p>Platform work</p>",
+      "departments": [
+        { "id": 1, "name": "Platform", "child_ids": [2, 3] }
+      ],
+      "metadata": [{ "id": 42, "name": "Level", "value": "L5" }],
+      "data_compliance": []
+    }
+  ],
+  "meta": {
+    "total": 1
+  }
+}

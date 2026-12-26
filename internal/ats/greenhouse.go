@@ -1,7 +1,6 @@
 package ats
 
-type Location struct {
-}
+type Location struct{}
 
 type greenhouseJob struct {
 	ID          int64    `json:"id"`
@@ -10,5 +9,4 @@ type greenhouseJob struct {
 	Location    Location `json:"location"`
 }
 
-type greenhouseResponse struct {
-}
+type greenhouseResponse struct{}

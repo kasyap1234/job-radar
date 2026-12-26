@@ -27,3 +27,20 @@ type Retention struct {
 	RawFor           time.Duration
 	PostingsFor      time.Duration
 }
+
+type AccessPolicy struct {
+	Access          Access
+	CredentialEnv   string
+	Hosts           []string
+	HostRate        Rate
+	DailyQuota      int
+	DefaultInterval time.Duration
+	MinInterval     time.Duration
+	MaxPages        int
+	RespectRobots   bool
+	Attribution     Attribution
+	Retention       Retention
+	TermsURL        string
+	ReviewedOn      string
+	Enabled         bool
+}

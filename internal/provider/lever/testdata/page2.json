@@ -1,0 +1,15 @@
+[
+  {
+    "id": "lev-3",
+    "text": "Data Engineer",
+    "hostedUrl": "http://localhost:8081/palantir/lev-3",
+    "workplaceType": "onsite",
+    "description": "<p>Pipelines</p>",
+    "createdAt": 1766392800000,
+    "categories": {
+      "commitment": "Internship",
+      "team": "Data",
+      "location": "Bengaluru"
+    }
+  }
+]
